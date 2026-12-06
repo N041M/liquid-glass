@@ -1,6 +1,6 @@
 {
   "name": "@n041m/liquid-glass",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Liquid glass effect for web pages, in one WebGL module.",
   "type": "module",
   "exports": {

@@ -6,7 +6,7 @@ Liquid glass effect for web pages. It bends the picture behind a glass element a
 
 ![A bar, a pill, a card and a circle of glass over rows of white letters](images/picture.png)
 
-The picture is grey, so all colour in the shapes comes from the lens. The module draws the bend. Tint, blur and bevel are CSS on your own elements, see [Glass CSS](#glass-css).
+The picture is grey, so all colour in the shapes comes from the lens. The module draws the bend and, if you ask for them, a highlight and a shadow. Tint, blur and bevel are CSS on your own elements, see [Glass CSS](#glass-css).
 
 ## Install
 
@@ -57,19 +57,23 @@ It returns the canvas, or `null` without WebGL.
 | `aberration` | `1` | How far green and blue are pulled past red. `0` gives no colour split. |
 | `bend` | `1` | How far the rim pulls the picture inwards. `0` gives no bend and no colour split. |
 | `frost` | `1` | How much the rim blurs the picture nearest the edge, from `0` to `1`. |
+| `specular` | `0` | How strongly the rim is lit from the top left. `0` draws no highlight. |
+| `shadow` | `0` | How much the picture just outside each glass element is darkened, from `0` to `1`. |
+| `pointer` | `false` | Turns the highlight towards the pointer. It needs `specular` above `0`. |
 | `brightness` | `1` | Like the CSS `brightness()` filter. |
 | `contrast` | `1` | Like the CSS `contrast()` filter. |
 | `pixelRatio` | `Math.min(devicePixelRatio, 2)` | Canvas pixels per CSS pixel. |
 | `signal` | none | An `AbortSignal`. Aborting it stops the drawing, removes the canvas and frees its WebGL context. |
+| `fallback` | none | A class name that the glass elements get when WebGL is missing. |
 
 ![The same three glass shapes at three values each of aberration, frost and bend](images/options.png)
 
-- Options are fixed when you call the function. `aberration` and `bend` take `0` or more.
+- Options are fixed when you call the function. To change one, abort the `signal` and call the function again, as the demo does. `aberration` and `bend` take `0` or more.
 - The picture covers `area` like `object-fit: cover`.
 - Start the video yourself with `autoplay` or `play()`. Its poster shows until it has a frame.
 - The canvas is inserted after `source` with the same `z-index` once it has drawn a frame without an error. Until then, and without WebGL, `source` stays visible.
 - Where glass elements overlap, the one listed first is drawn.
-- Each element uses its top left corner radius for all four corners.
+- Each corner has its own `border-radius`. The four radii are blended across the element, so the bend follows CSS closely but not exactly where they differ. A radius with two values counts as its first.
 - A picture from another origin needs CORS headers and the `crossorigin` attribute, as any WebGL texture does.
 - The canvas is redrawn while `area` is on screen.
 
@@ -112,6 +116,8 @@ It returns `{ canvas, draw }`, or `null` without WebGL.
 - `band` is `{ left, top, right, bottom }`. It reaches 48 px above and below the element, and further when `aberration` or `bend` is raised.
 - The rim is redrawn on scroll, resize and when the element changes size. Call `draw()` when what `paint` draws has changed, for example after fonts load.
 - The canvas sits right behind the element, so a `backdrop-filter` blur on the element frosts it with the page.
+- `fallback` works as above. Without WebGL the element keeps its own CSS.
+- A smooth-scroll library that moves the page without scroll events needs `draw()` called from its scroll callback. `glassOverPicture` redraws every frame while `area` is on screen, so it needs nothing.
 
 ## React
 

@@ -32,11 +32,15 @@
   .piece { position: absolute; display: flex; align-items: center; justify-content: center; font-weight: 600; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transform: translate(var(--dx, 0px), var(--dy, 0px)); }
   .piece.dragging { cursor: grabbing; }
   .pill { left: 8%; top: 30%; width: min(360px, 72vw); height: 72px; }
-  .card { left: 12%; top: 48%; width: min(220px, 52vw); height: 160px; border-radius: 28px; align-items: flex-end; padding-bottom: 22px; }
+  .card { left: 12%; top: 55%; width: min(220px, 52vw); height: 160px; border-radius: 40px 40px 10px 10px; align-items: flex-end; padding-bottom: 22px; }
   .round { right: 12%; top: 40%; width: 170px; height: 170px; border-radius: 50%; }
 
-  .controls { position: absolute; z-index: 1; left: 16px; bottom: 16px; width: min(360px, calc(100% - 32px)); margin: 0; padding: 16px; background: #141414; border: 1px solid #333; display: grid; gap: 12px; }
+  .controls { position: absolute; z-index: 1; right: 16px; bottom: 16px; width: min(360px, calc(100% - 32px)); padding: 16px; background: #141414; border: 1px solid #333; }
+  .controls summary { cursor: pointer; font-weight: 600; }
+  .controls form { display: grid; gap: 12px; margin: 12px 0 0; }
   .controls label { display: grid; grid-template-columns: 96px 1fr 40px; align-items: center; gap: 12px; }
+  .controls label.check { display: flex; gap: 12px; align-items: center; }
+  .controls input[type=checkbox] { width: auto; }
   .controls output { text-align: right; font-variant-numeric: tabular-nums; }
   .controls input { width: 100%; accent-color: #f2f2f2; }
   .controls button { justify-self: start; padding: 6px 14px; font: inherit; color: inherit; background: #222; border: 1px solid #555; border-radius: 0; cursor: pointer; }
@@ -67,12 +71,18 @@
     <div class="piece card glass">Drag me</div>
     <div class="piece round glass"></div>
     <p class="note" hidden>WebGL is not available in this browser, so the glass is not bent.</p>
-    <form class="controls">
+    <details class="controls" open>
+    <summary>Options</summary>
+    <form>
       <label>Aberration <input name="aberration" type="range" min="0" max="2" step="0.05" value="1"><output></output></label>
       <label>Bend <input name="bend" type="range" min="0" max="2" step="0.05" value="1"><output></output></label>
       <label>Frost <input name="frost" type="range" min="0" max="1" step="0.05" value="1"><output></output></label>
+      <label>Specular <input name="specular" type="range" min="0" max="1" step="0.05" value="0.4"><output></output></label>
+      <label>Shadow <input name="shadow" type="range" min="0" max="1" step="0.05" value="0.3"><output></output></label>
+      <label class="check"><input name="pointer" type="checkbox" checked> Light follows the pointer</label>
       <button type="reset">Reset</button>
     </form>
+    </details>
   </section>
 
   <main>
@@ -92,6 +102,9 @@ glassOverPicture({
   aberration: 1,
   bend: 1,
   frost: 1,
+  specular: 0.4,
+  shadow: 0.3,
+  pointer: true,
 });</pre>
       <p>The README has the options, the React hooks and the CSS for the glass.</p>
     </section>
@@ -104,19 +117,21 @@ glassOverPicture({
   const hero = document.querySelector('.hero');
   const picture = hero.querySelector('canvas.picture');
   const pieces = [...hero.querySelectorAll('.piece')];
-  const form = hero.querySelector('.controls');
+  const form = hero.querySelector('.controls form');
+  // The options stay closed on a phone, where they would cover the glass.
+  if (!matchMedia('(min-width: 700px)').matches) hero.querySelector('.controls').open = false;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Draws flat colour bars that slide at different speeds behind fixed white letters.
+  // Draws flat colour blocks that slide at different speeds behind fixed white letters. The blocks are short, so each colour has vertical ends near every rim.
   const colours = ['#e63946', '#f4a261', '#e9c46a', '#2a9d8f', '#457b9d', '#9b5de5'];
   function drawPicture(seconds) {
     const c = picture.getContext('2d');
     c.fillStyle = '#101010';
     c.fillRect(0, 0, picture.width, picture.height);
     colours.forEach((colour, i) => {
-      const gap = 520, shift = (seconds * (40 + i * 25) * (i % 2 ? -1 : 1)) % gap;
+      const gap = 340, shift = (seconds * (40 + i * 25) * (i % 2 ? -1 : 1)) % gap;
       c.fillStyle = colour;
-      for (let x = shift - gap; x < picture.width + gap; x += gap) c.fillRect(x, i * 150 + 30, 300, 90);
+      for (let x = shift - gap; x < picture.width + gap; x += gap) c.fillRect(x, i * 150 + 30, 180, 90);
     });
     c.fillStyle = '#fff';
     c.font = '700 260px system-ui, -apple-system, sans-serif';
@@ -129,7 +144,7 @@ glassOverPicture({
   // one stays until the new one has drawn, so the picture never flashes unbent.
   const live = [];
   function build() {
-    const options = Object.fromEntries([...new FormData(form)].map(([name, value]) => [name, Number(value)]));
+    const options = Object.fromEntries([...form.elements].filter((input) => input.name).map((input) => [input.name, input.type === 'checkbox' ? input.checked : Number(input.value)]));
     const controller = new AbortController();
     const canvas = glassOverPicture({ area: hero, source: picture, glass: pieces, ...options, signal: controller.signal });
     if (!canvas) {
@@ -181,7 +196,7 @@ glassOverPicture({
   function update() {
     const options = build();
     if (options) buildRim(options);
-    for (const input of form.elements) if (input.name) input.nextElementSibling.value = Number(input.value).toFixed(2);
+    for (const input of form.elements) if (input.type === 'range') input.nextElementSibling.value = Number(input.value).toFixed(2);
   }
 
   let pending = false;
