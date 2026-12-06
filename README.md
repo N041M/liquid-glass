@@ -2,6 +2,8 @@
 
 Liquid glass effect for web pages. It bends the picture behind a glass element at the rim and splits it into red, green and blue. It is one ES module with no dependencies and draws with WebGL 1.
 
+[Live demo](https://n041m.github.io/liquid-glass/demo/)
+
 ![A bar, a pill, a card and a circle of glass over rows of white letters](images/picture.png)
 
 The picture is grey, so all colour in the shapes comes from the lens. The module draws the bend. Tint, blur and bevel are CSS on your own elements, see [Glass CSS](#glass-css).
@@ -158,7 +160,7 @@ function Hero() {
 
 ## Browser support
 
-WebGL 1. Checked in Chromium only.
+WebGL 1. The tests run in Chromium, Firefox and WebKit through Playwright. WebKit is the engine of Safari, but Safari itself is not tested.
 
 ## Licence
 

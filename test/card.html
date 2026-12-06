@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; background: #0c0c0c; height: 3000px; }
+  #area { position: relative; isolation: isolate; width: 600px; height: 300px; overflow: hidden; }
+  #area canvas.card { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+  .g { position: absolute; border: 1px solid #fff4; background: rgba(150, 150, 150, 0.06); }
+  #bar { left: 20px; top: 20px; width: 560px; height: 60px; border-radius: 999px; }
+  #round { left: 200px; top: 120px; width: 160px; height: 160px; border-radius: 50%; }
+  #rim { position: fixed; left: 20px; top: 360px; width: 560px; height: 60px; border-radius: 30px; }
+</style>
+<div id="area">
+  <canvas class="card" width="1200" height="600"></canvas>
+  <div class="g" id="bar"></div>
+  <div class="g" id="round"></div>
+</div>
+<div id="rim"></div>
+<script type="module">
+  import * as LG from '../liquid-glass.js';
+  import { drawCard, paintStripes } from './fixtures.js';
+  drawCard(document.querySelector('canvas.card'));
+  window.LG = { ...LG, paintStripes };
+  window.ready = true;
+</script>

@@ -1,0 +1,36 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        project: [chromium, firefox, webkit]
+    runs-on: ${{ matrix.os }}
+    env:
+      # Headless Firefox on Linux has no WebGL. Headed under Xvfb with Mesa it has.
+      LINUX_FIREFOX: ${{ matrix.os == 'ubuntu-latest' && matrix.project == 'firefox' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.project }}
+      - name: Install Mesa and Xvfb
+        if: env.LINUX_FIREFOX == 'true'
+        run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dri libglx-mesa0 libegl1 libgles2 libgbm1 xvfb
+      - name: Test under Xvfb
+        if: env.LINUX_FIREFOX == 'true'
+        run: xvfb-run -a npm test -- --project=firefox
+        env:
+          HEADED: 1
+      - name: Test
+        if: env.LINUX_FIREFOX != 'true'
+        run: npm test -- --project=${{ matrix.project }}
