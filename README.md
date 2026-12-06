@@ -8,7 +8,13 @@ The picture is grey, so all colour in the shapes comes from the lens. The module
 
 ## Install
 
-Copy `liquid-glass.js` into your project and import it from a module script.
+```
+npm install @n041m/liquid-glass
+```
+
+Import from `@n041m/liquid-glass`, and the React hooks from `@n041m/liquid-glass/react`. The package has TypeScript types.
+
+You can also copy `liquid-glass.js` into your project and import it from a module script. The examples below import it as `./liquid-glass.js`.
 
 ## Over a video, image or canvas
 
@@ -52,6 +58,7 @@ It returns the canvas, or `null` without WebGL.
 | `brightness` | `1` | Like the CSS `brightness()` filter. |
 | `contrast` | `1` | Like the CSS `contrast()` filter. |
 | `pixelRatio` | `Math.min(devicePixelRatio, 2)` | Canvas pixels per CSS pixel. |
+| `signal` | none | An `AbortSignal`. Aborting it stops the drawing, removes the canvas and frees its WebGL context. |
 
 ![The same three glass shapes at three values each of aberration, frost and bend](images/options.png)
 
@@ -97,11 +104,37 @@ It returns `{ canvas, draw }`, or `null` without WebGL.
 
 - `element` is a fixed glass bar or panel.
 - `pixelRatio` defaults to `Math.min(devicePixelRatio, 2)`.
+- `signal` is an `AbortSignal`. Aborting it removes the listeners and the canvas and frees its WebGL context.
 - `aberration` and `bend` work as above. With either at `0` the rim draws nothing.
 - `paint(ctx, band)` draws what lies under the element in page coordinates, in CSS pixels from the top left of the page. Returning `false` hides the rim.
 - `band` is `{ left, top, right, bottom }`. It reaches 48 px above and below the element, and further when `aberration` or `bend` is raised.
 - The rim is redrawn on scroll, resize and when the element changes size. Call `draw()` when what `paint` draws has changed, for example after fonts load.
 - The canvas sits right behind the element, so a `backdrop-filter` blur on the element frosts it with the page.
+
+## React
+
+`react.js` has one hook for each function. They take refs and draw from an effect. React is not bundled. Use them in a client component.
+
+```jsx
+import { useRef } from 'react';
+import { useGlassOverPicture } from './react.js';
+
+function Hero() {
+  const area = useRef(), source = useRef(), nav = useRef();
+  useGlassOverPicture({ area, source, glass: [nav] });
+  return (
+    <div ref={area} className="hero">
+      <video ref={source} src="film.mp4" poster="film.jpg" muted loop playsInline autoPlay />
+      <nav ref={nav} className="glass">Menu</nav>
+    </div>
+  );
+}
+```
+
+- `useGlassOverPicture` takes the options of `glassOverPicture`, with `area`, `source` and `glass` as refs.
+- `useGlassRim({ element, paint, aberration, bend, pixelRatio })` takes `element` as a ref. It returns a function that draws the rim again. The latest `paint` is always used.
+- Changing an option or the number of glass elements rebuilds the canvas.
+- Tested with React 18.3.1 in `StrictMode`.
 
 ## Glass CSS
 

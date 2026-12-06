@@ -117,6 +117,12 @@ export function lensProgram(gl, pictureSource, mainSource, { aberration = 1, ben
   return program;
 }
 
+// Removes the canvas and frees its WebGL context. Browsers allow only a few live contexts.
+function dispose(canvas, gl) {
+  canvas.remove();
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+}
+
 // The shader takes one radius per box, so the top left corner stands for all four.
 function cornerRadius(el, width) {
   const value = getComputedStyle(el).borderTopLeftRadius;
@@ -126,7 +132,8 @@ function cornerRadius(el, width) {
 // Draws source over area and bends it under the rim of each element in glass.
 // Returns the canvas, or null without WebGL. The canvas goes into the page right after source
 // once it has drawn a frame without an error, so until then source stays in view.
-export function glassOverPicture({ area, source, glass, aberration = 1, bend = 1, frost = 1, brightness = 1, contrast = 1, pixelRatio = Math.min(devicePixelRatio, 2) }) {
+// Aborting signal stops the drawing, removes the canvas and frees its WebGL context.
+export function glassOverPicture({ area, source, glass, aberration = 1, bend = 1, frost = 1, brightness = 1, contrast = 1, pixelRatio = Math.min(devicePixelRatio, 2), signal }) {
   const pictureSource = `
     uniform sampler2D u_picture;
     uniform vec2 u_cover;
@@ -196,7 +203,7 @@ export function glassOverPicture({ area, source, glass, aberration = 1, bend = 1
   if (video && 'requestVideoFrameCallback' in video) {
     const onFrame = () => {
       newFrame = true;
-      video.requestVideoFrameCallback(onFrame);
+      if (!signal?.aborted) video.requestVideoFrameCallback(onFrame);
     };
     video.requestVideoFrameCallback(onFrame);
   }
@@ -243,18 +250,25 @@ export function glassOverPicture({ area, source, glass, aberration = 1, bend = 1
   // The canvas takes the z-index of source, so it sits directly over it.
   canvas.style.cssText = `position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: ${getComputedStyle(source).zIndex}`;
   canvas.setAttribute('aria-hidden', 'true');
-  new IntersectionObserver(([entry]) => {
+  const observer = new IntersectionObserver(([entry]) => {
     const start = !inView && entry.isIntersecting;
     inView = entry.isIntersecting;
     if (start) frame();
-  }).observe(area);
+  });
+  observer.observe(area);
+  signal?.addEventListener('abort', () => {
+    observer.disconnect();
+    inView = false;
+    dispose(canvas, gl);
+  }, { once: true });
   return canvas;
 }
 
 // Bends page content under the rim of a fixed element. A page cannot be read into WebGL, so
 // paint(ctx, band) redraws what lies under the element on a 2D canvas, in page coordinates.
-// Returns { canvas, draw }, or null without WebGL.
-export function glassRim({ element, paint, aberration = 1, bend = 1, pixelRatio = Math.min(devicePixelRatio, 2) }) {
+// Returns { canvas, draw }, or null without WebGL. Aborting signal removes the listeners, the
+// canvas and its WebGL context.
+export function glassRim({ element, paint, aberration = 1, bend = 1, pixelRatio = Math.min(devicePixelRatio, 2), signal }) {
   const pictureSource = `
     uniform sampler2D u_band;
     uniform vec2 u_bandSize;
@@ -300,6 +314,7 @@ export function glassRim({ element, paint, aberration = 1, bend = 1, pixelRatio 
   const ctx = band.getContext('2d');
 
   function draw() {
+    if (signal?.aborted) return;
     const r = element.getBoundingClientRect();
     const w = Math.round(r.width * pixelRatio), h = Math.round(r.height * pixelRatio);
     const bandHeight = Math.round((r.height + pad * 2) * pixelRatio);
@@ -337,10 +352,15 @@ export function glassRim({ element, paint, aberration = 1, bend = 1, pixelRatio 
   canvas.style.cssText = `position: fixed; pointer-events: none; z-index: ${getComputedStyle(element).zIndex}`;
   canvas.setAttribute('aria-hidden', 'true');
   element.before(canvas);
-  addEventListener('scroll', () => requestAnimationFrame(draw), { passive: true });
-  addEventListener('resize', draw);
-  element.addEventListener('transitionend', draw);
+  addEventListener('scroll', () => requestAnimationFrame(draw), { passive: true, signal });
+  addEventListener('resize', draw, { signal });
+  element.addEventListener('transitionend', draw, { signal });
   // The observer also reports once when it starts, which makes the first drawing.
-  new ResizeObserver(draw).observe(element);
+  const observer = new ResizeObserver(draw);
+  observer.observe(element);
+  signal?.addEventListener('abort', () => {
+    observer.disconnect();
+    dispose(canvas, gl);
+  }, { once: true });
   return { canvas, draw };
 }

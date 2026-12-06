@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>liquid-glass demo</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0c0c0c; color: #f2f2f2; font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  a { color: inherit; }
+
+  .glass {
+    border-radius: 999px;
+    background: rgba(150, 150, 150, 0.06);
+    -webkit-backdrop-filter: blur(2px) saturate(115%);
+    backdrop-filter: blur(2px) saturate(115%);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.32),
+      inset 2px 2px 1px -1px rgba(255, 255, 255, 0.85),
+      inset -2px -2px 1px -1px rgba(255, 255, 255, 0.4),
+      inset 0 0 16px rgba(255, 255, 255, 0.08);
+  }
+
+  .bar { position: fixed; z-index: 10; top: 12px; left: 16px; right: 16px; height: 56px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+  .bar nav { display: flex; gap: 20px; font-weight: 500; }
+  .bar a { text-decoration: none; }
+
+  .hero { position: relative; isolation: isolate; height: min(100svh, 760px); min-height: 560px; overflow: hidden; }
+  .hero > canvas.picture { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+
+  .piece { position: absolute; display: flex; align-items: center; justify-content: center; font-weight: 600; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transform: translate(var(--dx, 0px), var(--dy, 0px)); }
+  .piece.dragging { cursor: grabbing; }
+  .pill { left: 8%; top: 30%; width: min(360px, 72vw); height: 72px; }
+  .card { left: 12%; top: 48%; width: min(220px, 52vw); height: 160px; border-radius: 28px; align-items: flex-end; padding-bottom: 22px; }
+  .round { right: 12%; top: 40%; width: 170px; height: 170px; border-radius: 50%; }
+
+  .controls { position: absolute; z-index: 1; left: 16px; bottom: 16px; width: min(360px, calc(100% - 32px)); margin: 0; padding: 16px; background: #141414; border: 1px solid #333; display: grid; gap: 12px; }
+  .controls label { display: grid; grid-template-columns: 96px 1fr 40px; align-items: center; gap: 12px; }
+  .controls output { text-align: right; font-variant-numeric: tabular-nums; }
+  .controls input { width: 100%; accent-color: #f2f2f2; }
+  .controls button { justify-self: start; padding: 6px 14px; font: inherit; color: inherit; background: #222; border: 1px solid #555; border-radius: 0; cursor: pointer; }
+  .controls button:hover { background: #2c2c2c; }
+
+  main section { max-width: 760px; margin: 0 auto; padding: 96px 24px 0; }
+  main section:last-of-type { padding-bottom: 96px; }
+  h2 { margin: 0 0 16px; font-size: 40px; line-height: 1.1; }
+  p { margin: 0 0 16px; color: #c8c8c8; }
+  pre { margin: 0 0 16px; padding: 16px; overflow-x: auto; background: #141414; border: 1px solid #333; font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+  footer { max-width: 760px; margin: 0 auto; padding: 0 24px 48px; color: #8a8a8a; }
+  .note { position: absolute; z-index: 1; left: 16px; top: 88px; margin: 0; padding: 8px 12px; background: #141414; border: 1px solid #333; }
+  .note[hidden] { display: none; }
+</style>
+</head>
+<body>
+  <header class="bar glass">
+    <span>liquid-glass</span>
+    <nav>
+      <a href="https://github.com/N041M/liquid-glass#readme">README</a>
+      <a href="https://github.com/N041M/liquid-glass">GitHub</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <canvas class="picture" width="1600" height="900"></canvas>
+    <div class="piece pill glass">Drag the glass</div>
+    <div class="piece card glass">Drag me</div>
+    <div class="piece round glass"></div>
+    <p class="note" hidden>WebGL is not available in this browser, so the glass is not bent.</p>
+    <form class="controls">
+      <label>Aberration <input name="aberration" type="range" min="0" max="2" step="0.05" value="1"><output></output></label>
+      <label>Bend <input name="bend" type="range" min="0" max="2" step="0.05" value="1"><output></output></label>
+      <label>Frost <input name="frost" type="range" min="0" max="1" step="0.05" value="1"><output></output></label>
+      <button type="reset">Reset</button>
+    </form>
+  </section>
+
+  <main>
+    <section>
+      <h2 data-paint>Over page content</h2>
+      <p>The bar at the top uses <code>glassRim</code>. A page cannot be read into WebGL, so the page redraws what lies under the bar on a 2D canvas and the module bends that.</p>
+      <p>Scroll up and down. The bar bends the picture, the background and this heading at its rim.</p>
+    </section>
+    <section>
+      <h2 data-paint>Use it</h2>
+      <pre>import { glassOverPicture } from './liquid-glass.js';
+
+glassOverPicture({
+  area: hero,
+  source: picture,
+  glass: [pill, card, round],
+  aberration: 1,
+  bend: 1,
+  frost: 1,
+});</pre>
+      <p>The README has the options, the React hooks and the CSS for the glass.</p>
+    </section>
+  </main>
+  <footer>MIT licence</footer>
+
+<script type="module">
+  import { glassOverPicture, glassRim } from '../liquid-glass.js';
+
+  const hero = document.querySelector('.hero');
+  const picture = hero.querySelector('canvas.picture');
+  const pieces = [...hero.querySelectorAll('.piece')];
+  const form = hero.querySelector('.controls');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Draws flat colour bars that slide at different speeds behind fixed white letters.
+  const colours = ['#e63946', '#f4a261', '#e9c46a', '#2a9d8f', '#457b9d', '#9b5de5'];
+  function drawPicture(seconds) {
+    const c = picture.getContext('2d');
+    c.fillStyle = '#101010';
+    c.fillRect(0, 0, picture.width, picture.height);
+    colours.forEach((colour, i) => {
+      const gap = 520, shift = (seconds * (40 + i * 25) * (i % 2 ? -1 : 1)) % gap;
+      c.fillStyle = colour;
+      for (let x = shift - gap; x < picture.width + gap; x += gap) c.fillRect(x, i * 150 + 30, 300, 90);
+    });
+    c.fillStyle = '#fff';
+    c.font = '700 260px system-ui, -apple-system, sans-serif';
+    c.textBaseline = 'middle';
+    c.fillText('LIQUID', 60, 300);
+    c.fillText('GLASS', 220, 640);
+  }
+
+  // The options are fixed when the module is called, so a change builds a new canvas. The old
+  // one stays until the new one has drawn, so the picture never flashes unbent.
+  const live = [];
+  function build() {
+    const options = Object.fromEntries([...new FormData(form)].map(([name, value]) => [name, Number(value)]));
+    const controller = new AbortController();
+    const canvas = glassOverPicture({ area: hero, source: picture, glass: pieces, ...options, signal: controller.signal });
+    if (!canvas) {
+      hero.querySelector('.note').hidden = false;
+      return;
+    }
+    live.push(controller);
+    (function retire() {
+      if (controller.signal.aborted) return;
+      if (!canvas.isConnected) return requestAnimationFrame(retire);
+      for (const older of live.splice(0, live.indexOf(controller))) older.abort();
+    })();
+    return options;
+  }
+
+  const bar = document.querySelector('.bar');
+  const headings = [...document.querySelectorAll('[data-paint]')];
+  // Redraws what lies under the bar in page coordinates: the background, the picture and the headings.
+  function paint(ctx, band) {
+    ctx.fillStyle = '#0c0c0c';
+    ctx.fillRect(band.left, band.top, band.right - band.left, band.bottom - band.top);
+    const box = hero.getBoundingClientRect();
+    const x = box.left + scrollX, y = box.top + scrollY;
+    const fit = Math.max(box.width / picture.width, box.height / picture.height);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, box.width, box.height);
+    ctx.clip();
+    ctx.drawImage(picture, x + (box.width - picture.width * fit) / 2, y + (box.height - picture.height * fit) / 2, picture.width * fit, picture.height * fit);
+    ctx.restore();
+    ctx.textBaseline = 'middle';
+    for (const heading of headings) {
+      const b = heading.getBoundingClientRect();
+      const style = getComputedStyle(heading);
+      ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      ctx.fillStyle = style.color;
+      ctx.fillText(heading.textContent, b.left + scrollX, b.top + scrollY + b.height / 2);
+    }
+  }
+
+  let rimController = null;
+  let rim = null;
+  function buildRim(options) {
+    rimController?.abort();
+    rimController = new AbortController();
+    rim = glassRim({ element: bar, paint, aberration: options.aberration, bend: options.bend, signal: rimController.signal });
+  }
+
+  function update() {
+    const options = build();
+    if (options) buildRim(options);
+    for (const input of form.elements) if (input.name) input.nextElementSibling.value = Number(input.value).toFixed(2);
+  }
+
+  let pending = false;
+  const schedule = () => {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => { pending = false; update(); });
+  };
+  form.addEventListener('input', schedule);
+  form.addEventListener('reset', () => setTimeout(schedule));
+
+  // Dragging a piece moves it. The module reads the position of each piece on every frame.
+  for (const piece of pieces) {
+    piece.addEventListener('pointerdown', (event) => {
+      const start = { x: event.clientX, y: event.clientY, dx: parseFloat(piece.style.getPropertyValue('--dx')) || 0, dy: parseFloat(piece.style.getPropertyValue('--dy')) || 0 };
+      piece.setPointerCapture(event.pointerId);
+      piece.classList.add('dragging');
+      const move = (e) => {
+        piece.style.setProperty('--dx', `${start.dx + e.clientX - start.x}px`);
+        piece.style.setProperty('--dy', `${start.dy + e.clientY - start.y}px`);
+      };
+      const end = () => {
+        piece.classList.remove('dragging');
+        piece.removeEventListener('pointermove', move);
+        piece.removeEventListener('pointerup', end);
+        piece.removeEventListener('pointercancel', end);
+      };
+      piece.addEventListener('pointermove', move);
+      piece.addEventListener('pointerup', end);
+      piece.addEventListener('pointercancel', end);
+    });
+  }
+
+  drawPicture(0);
+  update();
+  document.fonts.ready.then(() => rim?.draw());
+
+  if (!reduceMotion) {
+    const began = performance.now();
+    (function frame(now) {
+      drawPicture((now - began) / 1000);
+      if (rim && hero.getBoundingClientRect().bottom > 0) rim.draw();
+      requestAnimationFrame(frame);
+    })(began);
+  }
+</script>
+</body>
+</html>

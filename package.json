@@ -1,0 +1,43 @@
+{
+  "name": "@n041m/liquid-glass",
+  "version": "0.1.0",
+  "description": "Liquid glass effect for web pages, in one WebGL module.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./liquid-glass.d.ts",
+      "default": "./liquid-glass.js"
+    },
+    "./react": {
+      "types": "./react.d.ts",
+      "default": "./react.js"
+    }
+  },
+  "files": [
+    "liquid-glass.js",
+    "liquid-glass.d.ts",
+    "react.js",
+    "react.d.ts"
+  ],
+  "sideEffects": false,
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/N041M/liquid-glass.git"
+  },
+  "homepage": "https://github.com/N041M/liquid-glass#readme",
+  "bugs": "https://github.com/N041M/liquid-glass/issues",
+  "license": "MIT",
+  "author": "N041M",
+  "keywords": ["liquid-glass", "glassmorphism", "webgl", "glsl", "shader", "refraction", "chromatic-aberration", "react", "es-modules", "ui-effects"]
+}
